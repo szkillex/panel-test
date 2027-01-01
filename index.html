@@ -138,7 +138,7 @@ body.now #note:empty{display:none}body.now #note:not(.open):not(.old):not(:empty
 @media(max-height:440px){body.one{display:block}}
 </style></head><body class="one">
 <header><h1>対戦AIパネル</h1><button id="bTeam">自分のチーム</button><button id="bUndo">元に戻す</button><button id="bNew">新しい対戦</button><button id="bLog">記録</button></header>
-<div id="note" role="status"></div><section id="one"><p id="o1" role="status">まず「小窓を出す」を押してください。</p><div class="two"><button class="go" id="bPip">1. 小窓を出す</button><button id="bShare">2. 画面共有を始める</button></div><div id="pw"><video id="pip" playsinline muted autoplay></video></div><p class="k" id="o2">小窓は左上に置き、2本指で小さくできます。選出画面で自分の上の2体が隠れたら、小窓を横へ払って少しの間どけてください。</p><details id="o3"><summary>つながりの記録（第2版）</summary><p></p></details></section>
+<div id="note" role="status"></div><section id="one"><p id="o1" role="status">まず「小窓を出す」を押してください。</p><div class="two"><button class="go" id="bPip">1. 小窓を出す</button><button id="bShare">2. 画面共有を始める</button></div><div id="pw"><video id="pip" playsinline muted autoplay></video></div><p class="k" id="o2">小窓は左上に置き、2本指で小さくできます。初めの1回だけは、選出画面で小窓をどけて、自分の6体を全部見せてください。</p><details id="o3"><summary>つながりの記録（第3版）</summary><p></p></details></section>
 <script>// 小窓だけの部分。ほかの部分が読み込めなくても動くよう、ページに直に書く
 (()=>{const g=i=>document.getElementById(i),v=g('pip'),c=document.createElement('canvas');c.width=720;c.height=450;const x=c.getContext('2d'),W=self.PW={v,c,x,on:false,n:0,err:'',say:null,log:()=>{}};let n=0;
 const first=()=>{x.fillStyle='#0c111d';x.fillRect(0,0,720,450);x.fillStyle='#f4f1f7';x.font='700 42px -apple-system,"Hiragino Sans",sans-serif';x.fillText('読み込んでいます… '+(++n),28,80)};first();
@@ -160,5 +160,5 @@ addEventListener('error',e=>{if(e.message)W.say('ページの読み込みに失�
 <div id="bar"><button class="go" id="bPic">撮る</button><div id="bPaste" contenteditable="true" inputmode="none" role="textbox" aria-label="スクリーンショットをここに貼り付け" spellcheck="false">貼り付け</div><button id="bShot">写真</button><button id="bRead">映像をつなぐ</button><button id="bMore" hidden>くわしく</button><button id="bMenu" >メニュー</button></div>
 <dialog id="dlg" aria-labelledby="dT"><header><h1 id="dT"></h1><button id="dX">閉じる</button></header><div class="in" id="dB"></div></dialog>
 <input type="file" id="fTeam" accept="image/*" multiple hidden aria-label="チームの写真"><input type="file" id="fShot" accept="image/*" hidden aria-label="スクリーンショット"><input type="file" id="fCam" accept="image/*" capture="environment" hidden aria-label="写真">
-<script src="calc.min.js?ba83f68e"></script><script src="data.js?af8f91c5"></script><script src="model.js?8925ba6b"></script><script src="engine.js?136888f6"></script><script src="read.js?753be443"></script><script src="app2.js?0230e221"></script>
+<script src="calc.min.js?ba83f68e"></script><script src="data.js?af8f91c5"></script><script src="model.js?8925ba6b"></script><script src="engine.js?136888f6"></script><script src="read.js?753be443"></script><script src="app3.js?74cd492e"></script>
 </body></html>
