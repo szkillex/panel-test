@@ -1,0 +1,91 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>画面共有の試験</title>
+<style>:root{color-scheme:dark}body{margin:0 auto;max-width:640px;padding:16px;background:#120f18;color:#f4f1f7;font:500 17px/1.6 -apple-system,"Hiragino Sans",sans-serif}h1{font-size:20px;margin:0 0 8px}button{display:block;width:100%;min-height:56px;margin:10px 0;font:700 18px/1.3 inherit;font-size:18px;border:0;border-radius:10px;background:#8f73f2;color:#120d20}button.s{background:#28222f;color:#f4f1f7;min-height:44px;font-size:15px}#pip{width:100%;border-radius:10px;background:#000;display:block}#src{position:absolute;width:2px;height:2px;opacity:.01}#res{white-space:pre-line;background:#2c2544;border-radius:10px;padding:12px;font-size:18px;min-height:3em}ol{padding-left:1.4em}.d{color:#a79fb0;font-size:14px}</style></head><body>
+<h1>画面共有の試験</h1>
+<ol><li>「小窓を出す」を押す</li><li>「画面共有を始める」を押し、画面全体を選ぶ</li><li>ゲームに切り替えて、対戦の画面を30秒ほど映す</li><li>ここへ戻り、下の結果をスクリーンショットで送る</li></ol>
+<button id="bP">1. 小窓を出す</button><button id="bS">2. 画面共有を始める</button>
+<video id="pip" playsinline muted autoplay></video><video id="src" playsinline muted autoplay></video>
+<p id="res" role="status">まだ始めていません。</p><button class="s" id="bR">結果を消してやり直す</button>
+<p class="d">映った画面は、この端末の中だけで調べます。保存も送信もしません。</p>
+<script>// ゲーム画面の名前の札とHPバーを、パネルの中だけで読む。Claudeに送らないので、すぐに終わる
+self.Reader=(()=>{
+// 札の色: 相手は赤、自分は紫。閉じた形の大きさは、名前の帯の高さ(h)を1として測る
+const RED=(r,g,b)=>r>105&&g<r*.5&&b>r*.32&&b<r*.8,PUR=(r,g,b)=>b>130&&r>g-17&&b>r+45&&b>g*1.45;
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+function grab(src,W,H){const w=Math.min(1920,W),h=Math.round(H*w/W);cv.width=w;cv.height=h;cx.drawImage(src,0,0,w,h);return{d:cx.getImageData(0,0,w,h).data,w,h}}
+// 画面の決まった側で、札の色がいちばん大きくつながっている所を探す
+function blob({d,w,h},x0,x1,y0,y1,f){const s=Math.max(2,Math.round(w/480)),gw=Math.floor((x1-x0)/s),gh=Math.floor((y1-y0)/s),M=new Uint8Array(gw*gh);for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const k=((y0+j*s)*w+x0+i*s)*4;if(f(d[k],d[k+1],d[k+2]))M[j*gw+i]=1}
+ const out=[],st=[];for(let p=0;p<M.length;p++)if(M[p]===1){let n=0,a=gw,b=0,t=gh,u=0;st.push(p);M[p]=2;while(st.length){const q=st.pop(),i=q%gw,j=(q-i)/gw;n++;if(i<a)a=i;if(i>b)b=i;if(j<t)t=j;if(j>u)u=j;for(let e=-1;e<2;e++)for(let g=-1;g<2;g++){const I=i+g,J=j+e;if(I>=0&&J>=0&&I<gw&&J<gh&&M[J*gw+I]===1){M[J*gw+I]=2;st.push(J*gw+I)}}}
+  const bw=(b-a+1)*s,bh=(u-t+1)*s;if(bw>w*.05&&bw/bh>1.6&&bw/bh<6)out.push({n,x:x0+a*s,y:y0+t*s,w:bw,h:bh})}
+ return out.sort((a,b)=>b.n-a.n).slice(0,3)}
+function plate(G,b,f){const{d,w,h}=G,at=(x,y)=>{const k=(Math.round(y)*w+Math.round(x))*4;return[d[k],d[k+1],d[k+2]]};
+ // 名前の帯の右寄りの縦線で、帯の上下を決める
+ const H=[];for(let q=.72;q<.93;q+=.03){const x=Math.round(b.x+b.w*q);let t=-1,e=-9,best=null;for(let y=Math.max(0,b.y-6);y<=Math.min(h-1,b.y+b.h+6);y++){const p=f(...at(x,y));if(p){if(t<0)t=y;e=y}if((y-e>2||y===Math.min(h-1,b.y+b.h+6))&&t>=0){if(!best||e+1-t>best[1]-best[0])best=[t,e+1];t=-1}}if(best)H.push(best)}
+ if(H.length<4){Reader._.why=['H',H.length,b];return null};const md=a=>a.sort((x,y)=>x-y)[a.length>>1],t=md(H.map(x=>x[0])),u=md(H.map(x=>x[1])),sh=u-t;if(sh<8){return null};
+ // 帯の右端（上から2割の高さ）
+ const ry=t+sh*.2;let R=b.x+b.w*.8;while(R<w-3&&(f(...at(R+1,ry))||f(...at(R+2,ry))||f(...at(R+3,ry))))R++;
+ // HPバー。帯の下にある、色の付いた横棒
+ const sat=p=>Math.max(...p)-Math.min(...p),by=t+sh*1.5,dark=p=>Math.max(...p)<105&&sat(p)<32,fill=p=>Math.max(...p)>140&&sat(p)>70&&p[2]<Math.max(...p)*.56;
+ // 選択中は札のふちも緑に光るので、札の幅から棒の始まりの位置を見積もり、いちばん近い色の始まりに合わせる。
+ // 絵が大きいと札の左側が途切れて見えるので、その時は帯の高さから見積もる
+ const W=sh*4.575,red=f===RED,hpAt=L0=>{let L=-1;for(let x=Math.round(L0-sh*.16);x<=L0+sh*.16;x++)if(x>0&&fill(at(x,by))&&!fill(at(x-1,by))&&fill(at(x+1,by))&&(L<0||Math.abs(x-L0)<Math.abs(L-L0)))L=x;
+  if(L<0&&fill(at(L0+2,by))&&fill(at(L0+4,by)))L=Math.round(L0);Reader._.why=['L',L];if(L<0)return null;
+  let E=L,miss=0;for(let x=L;x<Math.min(w-1,L+W*1.04);x++){if(fill(at(x,by))){E=x;miss=0}else if(++miss>3)break}
+  const FW=(R-L)*(red?1.078:1.066);if(FW<sh*4||FW>sh*5.2){Reader._.why=['FW',FW/sh,L,R];return null}let hp=Math.min(1,(E-L+1)/FW);
+  // バーの残りが暗い棒になっていなければ、読み違いとみなす
+  if(hp<.97){let n=0,m=0;for(let x=E+4;x<L+FW-3;x++){m++;if(dark(at(x,by)))n++}if(m>3&&n<m*.7){Reader._.why=['tail',n,m,E,L,FW];return null}}return[hp>.985?1:hp,L,E]};
+ const q=hpAt(R-(R-b.x)*(red?.63:.619))||hpAt(R-sh*(red?4.24:4.33));let hp=0,L=-1,E=-1;if(q)[hp,L,E]=q;
+ else{// 残りがほとんど無い時は、暗い棒だけが見える
+  let n=0,m=0;for(let x=R-sh*3.6;x<R-sh*.4;x+=2){m++;if(dark(at(x,by)))n++}if(n<m*.85){Reader._.why=['noL',R,sh,t,Reader._.why];return null}}
+ // 名前の白い字を取り出し、斜めの字をまっすぐにして、2倍の細かさで取る
+ const x0=R-sh*4.75,y0=t+sh*.1,Z=Math.max(1,Math.round(80/sh)),bw=Math.round(sh*4.3*Z),bh=Math.round(sh*.76*Z);if(x0<0)return null;const I=new Float32Array(bw*bh),g1=(x,y)=>d[(y*w+x)*4+1];
+ for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const yy=y0+j/Z,xx=Math.max(0,Math.min(w-2,x0+i/Z-(yy-t-sh*.48)*SL)),X=Math.floor(xx),Y=Math.floor(yy),u=xx-X,v=yy-Y,p=(g1(X,Y)*(1-u)+g1(X+1,Y)*u)*(1-v)+(g1(X,Y+1)*(1-u)+g1(X+1,Y+1)*u)*v;I[j*bw+i]=f===RED?Math.max(0,Math.min(1,(p-125)/90)):Math.max(0,Math.min(1,(p-175)/60))}
+ return{hp,sig:norm(I,bw,bh),h:sh,R,t,L,E}}
+const SL=.36,NH=20;
+// 字の部分だけに切りつめ、高さ20にそろえる
+function norm(I,w,h){const c=new Float32Array(w),r=new Float32Array(h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){c[i]+=I[j*w+i];r[j]+=I[j*w+i]}
+ let a=0,b=w-1,t=0,u=h-1;while(a<b&&c[a]<1.2)a++;while(b>a&&c[b]<1.2)b--;while(t<u&&r[t]<1.2)t++;while(u>t&&r[u]<1.2)u--;const cw=b-a+1,ch=u-t+1;if(cw<6||ch<5)return null;
+ return{I,w,h,a,t,cw,ch,ar:cw/ch}}
+function sample(s,nw){const o=new Float32Array(nw*NH),fx=s.cw/nw,fy=s.ch/NH;for(let j=0;j<NH;j++)for(let i=0;i<nw;i++){let v=0,n=0;for(let q=0;q<3;q++)for(let p=0;p<3;p++){const x=Math.min(s.w-1,Math.floor(s.a+(i+(p+.5)/3)*fx)),y=Math.min(s.h-1,Math.floor(s.t+(j+(q+.5)/3)*fy));v+=s.I[y*s.w+x];n++}o[j*nw+i]=v/n}
+ // 書体の違いを吸収するため、少しぼかす
+ const z=new Float32Array(o.length);for(let j=0;j<NH;j++)for(let i=0;i<nw;i++){let v=0,n=0;for(let q=-1;q<2;q++)for(let p=-1;p<2;p++){const x=i+p,y=j+q,k=(p?1:2)*(q?1:2);n+=k;if(x>=0&&y>=0&&x<nw&&y<NH)v+=k*o[y*nw+x]}z[j*nw+i]=v/n}return z}
+// 縦の列どうしを、少しずれてもよい形で並べて比べる。字の間隔や書体の違いに強い
+function like(a,b){if(!a||!b)return 0;const nw=Math.max(12,Math.min(150,Math.round((a.ar+b.ar)/2*NH*.9))),A=sample(a,nw),B=sample(b,nw),bd=Math.max(3,Math.round(nw*.07)),F=(M,i)=>{const o=new Float32Array(NH+1);let n=0;for(let j=0;j<NH;j++){o[j]=M[j*nw+i];n+=o[j]*o[j]}o[NH]=Math.sqrt(n);return o},P=[],Q=[];for(let i=0;i<nw;i++){P.push(F(A,i));Q.push(F(B,i))}
+ let c0=new Float32Array(nw+1).fill(1e9),l0=new Float32Array(nw+1);c0[0]=0;for(let i=1;i<=nw;i++){const c=new Float32Array(nw+1).fill(1e9),l=new Float32Array(nw+1);for(let j=Math.max(1,i-bd);j<=Math.min(nw,i+bd);j++){let e=0;const p=P[i-1],q=Q[j-1];for(let k=0;k<NH;k++){const z=p[k]-q[k];e+=z*z}e/=(p[NH]*p[NH]+q[NH]*q[NH]+.6);const a1=c0[j-1],a2=c0[j]+.06,a3=c[j-1]+.06,m=Math.min(a1,a2,a3);c[j]=m+e;l[j]=(m===a1?l0[j-1]:m===a2?l0[j]:l[j-1])+1}c0=c;l0=l}
+ return 1-c0[nw]/l0[nw]*1.6-Math.max(0,Math.abs(Math.log(a.ar/b.ar))-.08)*1}
+const FC=new Map;let FONT='"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif';
+function word(t,font){const k=t+(font||'');if(FC.has(k))return FC.get(k);const c=document.createElement('canvas');c.width=40*t.length+40;c.height=64;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.font='700 40px '+(font||FONT);x.textBaseline='middle';x.fillText(t,20,34);const d=x.getImageData(0,0,c.width,64).data,I=new Float32Array(c.width*64);for(let i=0;i<I.length;i++)I[i]=d[i*4+3]/255;const s=norm(I,c.width,64);FC.set(k,s);return s}
+// 名前の候補(6体)の中から選ぶ。一度Claudeが読んだ札は、その形そのものと比べる
+function match(sig,names,learn){if(!sig)return null;const L=learn?.map(x=>[x.n,like(sig,x.s)]).sort((a,b)=>b[1]-a[1])||[];if(L[0]&&L[0][1]>.93)return{n:L[0][0],s:L[0][1],by:'learn'};
+ const Q=names.map(([n,t])=>[n,like(sig,word(t))]).sort((a,b)=>b[1]-a[1]);if(!Q.length)return null;const g=Q[0][1]-(Q[1]?.[1]??0);return{n:Q[0][1]>.62&&g>.12?Q[0][0]:null,s:Q[0][1],g,by:'font',Q}}
+function scan(src,W,H){const G=grab(src,W,H),{w,h}=G,get=(a,f)=>{for(const b of blob(G,...a,f)){const p=plate(G,b,f);if(p)return p}return null};
+ const o=get([Math.round(w*.5),w,0,Math.round(h*.4)],RED);if(!o)return null;const m=get([0,Math.round(w*.5),Math.round(h*.55),h],PUR);if(!m||Math.abs(Math.log(m.h/o.h))>.25)return null;
+ // 技や行動を選ぶ、紫のボタンが右側に並んでいるか
+ let n=0,c=0;for(let y=o.t+o.h*4;y<h*.93;y+=5)for(let x=o.R-o.h*5;x<Math.min(w,o.R+o.h*.8);x+=5){const k=(Math.round(y)*w+Math.round(x))*4,r=G.d[k],g=G.d[k+1],b=G.d[k+2];c++;if(b>95&&b>r*1.4&&b>g*1.7&&r>g-12)n++}
+ // 「たたかう」「ポケモン」を選ぶ最初の画面は丸いボタンだけなので、上にある横長の紫のボタンで見分ける
+ let pill=0,run=0;for(let y=Math.round(o.t+o.h*4);y<h*.93;y+=2){let a=0,z=0;for(let x=o.R-o.h*5.5;x<Math.min(w,o.R+o.h*.3);x+=4){const k=(y*w+Math.round(x))*4,r=G.d[k],g=G.d[k+1],b=G.d[k+2];z++;if(b>95&&b>r*1.4&&b>g*1.7&&r>g-12)a++}run=a>z*.85?run+2:0;if(run>pill)pill=run}
+ return{o,m,cmd:n/c>.22||n/c>.1&&pill>o.h*.14,pur:n/c,pill:pill/o.h}}
+return{scan,match,like,word,norm,_:{FC,grab,blob,plate,RED,PUR}}})();
+</script>
+<script>
+const $=i=>document.getElementById(i),KEY='one-test',Z={t0:0,bg:0,tk:0,tkb:0,ch:0,chb:0,pl:0,plb:0,pip:'まだ',share:'まだ',size:'',gap:0,hp:'',err:'',act:''};
+const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');let last=0,prev=null,n=0;
+function paint(){n++;x.fillStyle='#0b1020';x.fillRect(0,0,640,360);x.fillStyle='#fff';x.font='700 44px sans-serif';x.fillText('小窓の試験 '+n,28,70);x.font='700 36px sans-serif';x.fillStyle='#5be35c';x.fillText('読んだ回数 '+Z.tk,28,140);x.fillStyle='#ffcf4a';x.fillText(Z.hp||'対戦画面を待っています',28,205);x.fillStyle='#a79fb0';x.font='28px sans-serif';x.fillText('数字が動いていれば成功です',28,290)}
+const g=document.createElement('canvas');g.width=32;g.height=18;const gx=g.getContext('2d',{willReadFrequently:true});
+function look(){const v=$('src'),h=document.visibilityState!=='visible',now=Date.now();if(Z.share!=='つながっています'||!v.videoWidth)return;if(last){const d=(now-last)/1000;if(h)Z.bg+=d;Z.gap=Math.max(Z.gap,d)}last=now;Z.size=v.videoWidth+'×'+v.videoHeight;Z.tk++;if(h)Z.tkb++;
+ try{gx.drawImage(v,0,0,32,18);const d=gx.getImageData(0,0,32,18).data;let t=0;if(prev)for(let i=0;i<d.length;i+=4)t+=Math.abs(d[i]-prev[i]);if(prev&&t>576){Z.ch++;if(h)Z.chb++}prev=d;
+ if(v.videoWidth>v.videoHeight){const r=Reader.scan(v,v.videoWidth,v.videoHeight);if(r){Z.pl++;if(h)Z.plb++;Z.hp='相手 '+Math.round(r.o.hp*100)+'%  自分 '+Math.round(r.m.hp*100)+'%'}}}catch(e){Z.err='読み取り '+String(e.message||e).slice(0,80)}}
+function show(){const o=matchMedia('(display-mode:standalone)').matches?'ホーム画面':'Safari',u=(navigator.userAgent.match(/Version\/[\d.]+/)||[''])[0];$('res').textContent=`小窓: ${Z.pip}\n画面共有: ${Z.share} ${Z.size}\n読んだ回数: ${Z.tk}（裏にいる間 ${Z.tkb}）\n画面の変化: ${Z.ch}（裏にいる間 ${Z.chb}）\n名前の札が見えた: ${Z.pl}（裏にいる間 ${Z.plb}）\n最後のHP: ${Z.hp||'なし'}\n裏にいた時間: ${Math.round(Z.bg)}秒、最長の途切れ ${Z.gap.toFixed(1)}秒${Z.act?'\n'+Z.act:''}${Z.err?'\nエラー: '+Z.err:''}\n${o} ${u} ${new Date().toLocaleTimeString('ja-JP')}`;try{localStorage.setItem(KEY,JSON.stringify(Z))}catch(e){}}
+function step(){look();paint();if(document.visibilityState==='visible'||Z.tk%5===0)show()}
+// 裏に回っても止まりにくいように、別の働き手からも時計を送る
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),700)'])));let t=0;w.onmessage=()=>{const a=Date.now();if(a-t>500){t=a;step()}};w.onerror=()=>setInterval(step,700)}catch(e){setInterval(step,700)}
+document.addEventListener('visibilitychange',()=>{Z.act='切り替え '+new Date().toLocaleTimeString('ja-JP')+' '+(document.visibilityState==='visible'?'戻った':'裏へ');show()});
+paint();try{$('pip').srcObject=c.captureStream(5)}catch(e){Z.pip='使えません';Z.err='小窓 '+e.message}
+$('pip').addEventListener('webkitpresentationmodechanged',()=>{Z.pip=$('pip').webkitPresentationMode==='picture-in-picture'?'出ています':'閉じました';show()});
+$('pip').addEventListener('enterpictureinpicture',()=>{Z.pip='出ています';show()});$('pip').addEventListener('leavepictureinpicture',()=>{Z.pip='閉じました';show()});
+$('bP').onclick=async()=>{const v=$('pip');try{const p=v.play();if(v.requestPictureInPicture&&document.pictureInPictureEnabled)await v.requestPictureInPicture();else if(v.webkitSupportsPresentationMode?.('picture-in-picture'))v.webkitSetPresentationMode('picture-in-picture');else Z.pip='使えません';await p}catch(e){Z.pip='出せません';Z.err='小窓 '+e.name+' '+String(e.message).slice(0,80)}show()};
+$('bS').onclick=()=>{if(!navigator.mediaDevices?.getDisplayMedia){Z.share='このブラウザでは使えません';return show()}
+ navigator.mediaDevices.getDisplayMedia({video:true}).then(async s=>{const t=s.getVideoTracks()[0];t.onended=()=>{Z.share='切れました '+new Date().toLocaleTimeString('ja-JP');show()};t.onmute=()=>{Z.act='映像が止まった '+new Date().toLocaleTimeString('ja-JP');show()};t.onunmute=()=>{Z.act='映像が再開 '+new Date().toLocaleTimeString('ja-JP');show()};$('src').srcObject=s;await $('src').play();last=0;Z.share='つながっています';show()}).catch(e=>{Z.share='始められません';Z.err='共有 '+e.name+' '+String(e.message).slice(0,80);show()})};
+$('bR').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
+// 途中でページが開き直された時は、その前の結果を見せる
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o?.tk){Object.assign(Z,o,{share:'ページが開き直されました（前: '+o.share+'）',pip:'閉じました'});show()}}catch(e){}
+</script></body></html>
