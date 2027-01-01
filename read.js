@@ -55,16 +55,23 @@ function scan(src,W,H){const G=grab(src,W,H),{w,h}=G,get=(a,f)=>{for(const b of 
  let n=0,c=0;for(let y=o.t+o.h*4;y<h*.93;y+=5)for(let x=o.R-o.h*5;x<Math.min(w,o.R+o.h*.8);x+=5){const k=(Math.round(y)*w+Math.round(x))*4,r=G.d[k],g=G.d[k+1],b=G.d[k+2];c++;if(b>95&&b>r*1.4&&b>g*1.7&&r>g-12)n++}
  // 「たたかう」「ポケモン」を選ぶ最初の画面は丸いボタンだけなので、上にある横長の紫のボタンで見分ける
  let pill=0,run=0;for(let y=Math.round(o.t+o.h*4);y<h*.93;y+=2){let a=0,z=0;for(let x=o.R-o.h*5.5;x<Math.min(w,o.R+o.h*.3);x+=4){const k=(y*w+Math.round(x))*4,r=G.d[k],g=G.d[k+1],b=G.d[k+2];z++;if(b>95&&b>r*1.4&&b>g*1.7&&r>g-12)a++}run=a>z*.85?run+2:0;if(run>pill)pill=run}
- return{o,m,cmd:n/c>.22||n/c>.1&&pill>o.h*.14||pill>o.h*.28,pur:n/c,pill:pill/o.h}}
+ return{G,o,m,cmd:n/c>.22||n/c>.1&&pill>o.h*.14||pill>o.h*.28,pur:n/c,pill:pill/o.h}}
 // 選出画面の左側にある自分の欄から、名前と持ち物の字を切り出す。小窓に隠れた欄は飛ばす
 function team(src,W,H){const G=grab(src,W,H),{d,w,h}=G,P=(x,y)=>{const k=(y*w+x)*4;return PUR(d[k],d[k+1],d[k+2])},col=[];for(let x=0;x<w>>1;x+=3){let n=0;for(let y=Math.round(h*.08);y<h*.88;y+=4)P(x,y)&&n++;col.push(n)}
- const m=Math.max(...col);if(m*4<h*.2)return null;const on=col.map(c=>c>m*.55);let A=0,B=-1,a=-1,gap=0;for(let i=0;i<=on.length;i++){if(on[i]){if(a<0)a=i;gap=0}else if(a>=0&&(++gap>w*.02||i===on.length)){if(i-gap-a>B-A){A=a;B=i-gap}a=-1;gap=0}}
+ const m=Math.max(...col);if(m*4<h*.14)return null;const on=col.map(c=>c>m*.55);let A=0,B=-1,a=-1,gap=0;for(let i=0;i<=on.length;i++){if(on[i]){if(a<0)a=i;gap=0}else if(a>=0&&(++gap>w*.02||i===on.length)){if(i-gap-a>B-A){A=a;B=i-gap}a=-1;gap=0}}
  const l=A*3,r=B*3+2,bw=r-l;if(bw<w*.14||bw>w*.42)return null;const runs=[];for(const u of[.755,.77]){const x=Math.round(l+bw*u),R=[];let t=-1;for(let y=0;y<=h;y++){if(y<h&&P(x,y)){if(t<0)t=y}else if(t>=0){if(y-t>bw*.15&&y-t<bw*.24)R.push([t,y]);t=-1}}if(R.length>runs.length){runs.length=0;runs.push(...R)}}
- if(runs.length<3||runs.length>6)return null;const hs=runs.map(q=>q[1]-q[0]);if(Math.max(...hs)>Math.min(...hs)*1.18)return null;
+ const tall=Math.max(...runs.map(q=>q[1]-q[0]));for(let i=runs.length;i--;)if(runs[i][1]-runs[i][0]<tall*.88)runs.splice(i,1);if(runs.length<2||runs.length>6)return null;
  const cut=(t,rh,u0,u1,v0,v1)=>{const Z=Math.max(1,Math.round(90/rh*1.5)),x0=l+bw*u0,y0=t+rh*v0,cw=Math.round(bw*(u1-u0)*Z),ch=Math.round(rh*(v1-v0)*Z),I=new Float32Array(cw*ch);for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const xx=Math.min(w-2,x0+i/Z),yy=Math.min(h-2,y0+j/Z),X=Math.floor(xx),Y=Math.floor(yy),a=xx-X,b=yy-Y,g=(x,y)=>d[(y*w+x)*4+1],v=(g(X,Y)*(1-a)+g(X+1,Y)*a)*(1-b)+(g(X,Y+1)*(1-a)+g(X+1,Y+1)*a)*b;I[j*cw+i]=Math.max(0,Math.min(1,(v-145)/80))}return norm(I,cw,ch)};
  // 絵の色。画面の名前が同じロトムの、姿の見分けに使う
  const hue=(t,rh)=>{let o=0,g=0,y=0,n=0;for(let j=t+rh*.1;j<t+rh*.9;j+=2)for(let i=l+bw*.81;i<l+bw*.98;i+=2){const k=(Math.round(j)*w+Math.round(i))*4,R=d[k],Q=d[k+1],B=d[k+2];n++;if(R>150&&B<100&&R>Q*1.4)o++;else if(Q>110&&Q>R*1.25&&Q>B*1.25)g++;else if(R>170&&Q>150&&B<110)y++}return{o:o/n,g:g/n,y:y/n}};
- return runs.map(([t,b])=>({name:cut(t,b-t,.105,.68,.07,.45),item:cut(t,b-t,.197,.76,.53,.9),hue:hue(t,b-t),y:t}))}
+ return runs.map(([t,b])=>({name:cut(t,b-t,.105,.68,.07,.45),item:cut(t,b-t,.197,.76,.53,.9),hue:hue(t,b-t),y:t/h,h:(b-t)/h}))}
 // 多い候補の中から選ぶ。長さが近いものだけを細かく比べる
 function pickOf(sig,names){if(!sig)return null;const Q=names.map(n=>[n,like(sig,word(n))]).sort((a,b)=>b[1]-a[1]);return Q.length?{n:Q[0][0],s:Q[0][1],g:Q[0][1]-(Q[1]?.[1]??0),Q:Q.slice(0,3)}:null}
-return{scan,match,like,word,norm,team,pickOf,_:{FC,grab,blob,plate,RED,PUR}}})();
+// 技が並ぶ画面の、黒い名前の欄を上から順に読む。位置は相手の札の右端から決める
+function moves(src,W,H){const s=scan(src,W,H);if(!s)return null;const{d,w,h}=s.G,U=Math.min(h,w*9/16),R=s.o.R,dk=(x,y)=>{const k=(y*w+Math.round(x))*4;return Math.max(d[k],d[k+1],d[k+2])<75};
+ let best=[];for(const u of[.118,.128,.14]){const x=R-U*u,L=[];let t=-1,g=0;for(let y=Math.round(s.o.t+s.o.h*4);y<h*.97;y++){if(dk(x,y)){if(t<0)t=y;g=0}else if(t>=0&&++g>2){const n=y-g-t;if(n>U*.036&&n<U*.07)L.push([t,y-g]);t=-1}}if(L.length>best.length)best=L}
+ if(best.length<4)return null;let run=null;for(let i=0;i+4<=best.length;i++){const q=best.slice(i,i+4),p=q.slice(1).map((z,j)=>z[0]-q[j][0]);if(Math.max(...p)<Math.min(...p)*1.15&&p[0]>U*.1&&p[0]<U*.14)run=q}if(!run)return null;
+ return run.map(([t,b])=>{let e=R-U*.13,mi=0;const yt=Math.round(t+(b-t)*.1);for(let x=Math.round(e);x>R-U*(w/h<1.7?.345:.372);x--){const k=(yt*w+x)*4;if(Math.max(d[k],d[k+1],d[k+2])<105){e=x;mi=0}else if(++mi>U*.03)break}const Z=Math.max(1,Math.round(60/(b-t)*1.5)),x0=e+1,y0=t+(b-t)*.06,cw=Math.round((R-U*.13-x0)*Z),ch=Math.round((b-t)*.88*Z),I=new Float32Array(cw*ch);for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const xx=Math.min(w-2,x0+i/Z),yy=Math.min(h-2,y0+j/Z),X=Math.floor(xx),Y=Math.floor(yy),a=xx-X,b2=yy-Y,g=(x,y)=>d[(y*w+x)*4+1],v=(g(X,Y)*(1-a)+g(X+1,Y)*a)*(1-b2)+(g(X,Y+1)*(1-a)+g(X+1,Y+1)*a)*b2;I[j*cw+i]=Math.max(0,Math.min(1,(v-120)/90))}const e0=norm(I.slice(),cw,ch);// 悪タイプの黒い印は欄と見分けにくい。印の切れ端が左に残った時のため、最初のすき間までを消したものも用意する
+  const on=x=>{for(let j=0;j<ch;j++)if(I[j*cw+x]>.05)return true;return false};const V=[e0];let q=0;for(let n=0;n<3;n++){while(q<cw&&!on(q))q++;while(q<cw&&on(q))q++;if(q>cw*.3)break;for(let j=0;j<ch;j++)for(let i=0;i<q;i++)I[j*cw+i]=0;V.push(norm(I.slice(),cw,ch))}return V})}
+function pickMove(V,names){let a=null;for(const z of V){const b=pickOf(z,names);if(b&&(!a||b.s>a.s+.1))a=b;if(a&&a.s>=.6)break}return a}
+return{scan,match,like,word,norm,team,pickOf,moves,pickMove,_:{FC,grab,blob,plate,RED,PUR}}})();
