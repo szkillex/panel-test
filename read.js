@@ -94,9 +94,18 @@ function maxhp(r,lo=100,hi=400){const{d,w,h}=r.G,{R,t,h:sh}=r.m,X0=Math.round(R-
   const m=G.reduce((x,y)=>x+y)/140,ar=(b-a)/(e-c);const B={};for(const k in DG){if((k==='1')!==(ar<.68)){B[k]=-.5;continue}B[k]=-1;for(const t of DG[k]){const T=[...t].map(x=>parseInt(x,16)/15),tm=T.reduce((x,y)=>x+y)/140;let p=0,q=0,z=0;T.forEach((x,i)=>{p+=(x-tm)*(G[i]-m);q+=(x-tm)**2;z+=(G[i]-m)**2});B[k]=Math.max(B[k],p/Math.sqrt(q*z||1))}}Q.push(B)}
  // ありえる範囲の数の中で、いちばん形の合うもの
  const V=[];for(let n=Math.max(100,lo);n<=Math.min(999,hi);n++)V.push([n,[...String(n)].reduce((a,c,i)=>a+Q[i][c],0)/3]);V.sort((a,b)=>b[1]-a[1]);return V.length?{n:V[0][0],s:V[0][1],g:V[0][1]-(V[1]?.[1]??-1)}:null}
+// HPの数字。自分は「137/182」の左側、相手は「20%」の数字。棒の長さから分かる値の近くで、形の合う数を選ぶ
+function hpnum(r,max){return{o:num(r,r.o,-3.1,.2,r.o.hp*100,2.5,100),m:max?num(r,r.m,-3.6,-.9,r.m.hp*max,max*.025+1,max):null}}
+function num(r,P,x0,x1,at,tol,top){const{d,w,h}=r.G,sh=P.h,X0=Math.round(P.R+x0*sh),Y0=Math.round(P.t+1.3*sh),W=Math.min(w-X0,Math.round((x1-x0)*sh)),H=Math.min(h-Y0,Math.round(1.4*sh)),I=new Float32Array(W*H),S=new Uint8Array(W*H),C=[];if(X0<0||W<9||H<9)return null;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=((Y0+y)*w+X0+x)*4;I[y*W+x]=Math.max(0,Math.min(1,(Math.min(d[k],d[k+1],d[k+2])-130)/100))}
+ for(let k=0;k<I.length;k++){if(S[k]||I[k]<=.45)continue;const q=[k];S[k]=1;let a=W,b=0,c=H,e=0;while(q.length){const p=q.pop(),x=p%W,y=p/W|0;a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);e=Math.max(e,y);for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+i,Y=y+j,m=Y*W+X;if(X>=0&&Y>=0&&X<W&&Y<H&&!S[m]&&I[m]>.45){S[m]=1;q.push(m)}}}C.push([a,b,c,e])}
+ const L=C.filter(c=>c[3]-c[2]>sh*.44&&c[3]-c[2]<sh*.72).sort((a,b)=>a[0]-b[0]);if(!L.length||L.length>3)return null;const Q=L.map(c=>digit(I,W,H,c)),V=[];
+ for(let n=Math.max(1,Math.floor(at-tol));n<=Math.min(top,Math.ceil(at+tol));n++){const t=String(n);if(t.length===L.length)V.push([n,[...t].reduce((a,c,i)=>a+Q[i][c],0)/t.length,Math.min(...[...t].map((c,i)=>Q[i][c]))])}V.sort((a,b)=>b[1]-a[1]);if(V[0]&&V[0][2]>.6&&V[0][1]>.75&&(!V[1]||V[0][1]-V[1][1]>.03))return V[0][0];
+ // 棒の長さと合わない時は、数字だけではっきり読める場合に限って使う
+ let s='';for(const B of Q){const z=Object.entries(B).sort((a,b)=>b[1]-a[1]);if(z[0][1]<.88||z[0][1]-z[1][1]<.12)return null;s+=z[0][0]}return s[0]!=='0'&&+s<=top?+s:null}
 // 残りの数を示す、黄緑の丸を数える。[相手, 自分]
-function balls(r){const{d,w,h}=r.G,f=(P,x0,y0)=>{let n=0;for(let i=0;i<3;i++){let c=0,a=0;for(let y=-.22;y<=.22;y+=.04)for(let x=-.22;x<=.22;x+=.04){const X=Math.round(P.R+(x0+i*.564+x)*P.h),Y=Math.round(P.t+(y0+y)*P.h),k=(Y*w+X)*4;if(X<0||Y<0||X>=w||Y>=h)return 0;a++;if(d[k+1]>150&&d[k+1]>d[k]&&d[k]>d[k+2]*1.12&&d[k+1]>d[k+2]*1.45)c++}if(c>a*.25)n++}return n};return[f(r.o,-3.25,2.81),f(r.m,-5.85,-1.17)]}
+function balls(r){const{d,w,h}=r.G,f=(P,x0,y0)=>{let n=0;for(let i=0;i<3;i++){let c=0,a=0;for(let y=-.22;y<=.22;y+=.04)for(let x=-.22;x<=.22;x+=.04){const X=Math.round(P.R+(x0+i*.564+x)*P.h),Y=Math.round(P.t+(y0+y)*P.h),k=(Y*w+X)*4;if(X<0||Y<0||X>=w||Y>=h)return 0;a++;if(d[k+1]>150&&d[k+1]>d[k]&&d[k+1]-d[k+2]>45)c++}if(c>a*.2)n++}return n};return[f(r.o,-3.25,2.81),f(r.m,-5.85,-1.17)]}
 // 札の左の絵。メガシンカすると絵が変わるので、前の絵と比べる
 function face({d,w,h},P){const o=[];for(let j=0;j<12;j++)for(let i=0;i<10;i++){const c=[0,0,0];for(let q=0;q<4;q++)for(let p=0;p<4;p++){const k=(Math.min(h-1,Math.round(P.t+(.15+(j+(q+.5)/4)/12*1.85)*P.h))*w+Math.max(0,Math.round(P.R+(-6.5+(i+(p+.5)/4)/10*1.5)*P.h)))*4;c[0]+=d[k];c[1]+=d[k+1];c[2]+=d[k+2]}o.push(c[0]/16,c[1]/16,c[2]/16)}return o}
 const faceGap=(a,b)=>a.reduce((t,x,i)=>t+Math.abs(x-b[i]),0)/a.length;
-return{scan,match,like,word,norm,face,faceGap,team,gone,maxhp,balls,pickOf,moves,pickMove,_:{FC,grab,blob,plate,RED,PUR}}})();
+return{scan,match,like,word,norm,face,faceGap,team,gone,maxhp,hpnum,balls,pickOf,moves,pickMove,_:{FC,grab,blob,plate,RED,PUR}}})();
