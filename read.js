@@ -104,7 +104,7 @@ function num(r,P,x0,x1,at,tol,top){const{d,w,h}=r.G,sh=P.h,X0=Math.round(P.R+x0*
  // 棒の長さと合わない時は、数字だけではっきり読める場合に限って使う
  let s='';for(const B of Q){const z=Object.entries(B).sort((a,b)=>b[1]-a[1]);if(z[0][1]<.88||z[0][1]-z[1][1]<.12)return null;s+=z[0][0]}return s[0]!=='0'&&+s<=top?+s:null}
 // 残りの数を示す、黄緑の丸を数える。[相手, 自分]
-function balls(r){const{d,w,h}=r.G,f=(P,x0,y0)=>{let n=0;for(let i=0;i<3;i++){let c=0,a=0;for(let y=-.22;y<=.22;y+=.04)for(let x=-.22;x<=.22;x+=.04){const X=Math.round(P.R+(x0+i*.564+x)*P.h),Y=Math.round(P.t+(y0+y)*P.h),k=(Y*w+X)*4;if(X<0||Y<0||X>=w||Y>=h)return 0;a++;if(d[k+1]>150&&d[k+1]>d[k]&&d[k+1]-d[k+2]>45)c++}if(c>a*.2)n++}return n};return[f(r.o,-3.25,2.81),f(r.m,-5.85,-1.17)]}
+function balls(r){const{d,w,h}=r.G,f=(P,x0,y0)=>{let n=0;for(let i=0;i<3;i++){let c=0,a=0;for(let y=-.22;y<=.22;y+=.04)for(let x=-.22;x<=.22;x+=.04){const X=Math.round(P.R+(x0+i*.564+x)*P.h),Y=Math.round(P.t+(y0+y)*P.h),k=(Y*w+X)*4;if(X<0||Y<0||X>=w||Y>=h)return 0;a++;/* 緑は元気、だいだい色はまひなどの状態異常。どちらも倒れていない */if(d[k+1]>150&&d[k+1]>d[k]&&d[k+1]-d[k+2]>45||d[k]>185&&d[k+1]>115&&d[k]-d[k+1]<110&&d[k+1]-d[k+2]>45)c++}if(c>a*.2)n++}return n};return[f(r.o,-3.25,2.81),f(r.m,-5.85,-1.17)]}
 // 札の左の絵。メガシンカすると絵が変わるので、前の絵と比べる
 function face({d,w,h},P){const o=[];for(let j=0;j<12;j++)for(let i=0;i<10;i++){const c=[0,0,0];for(let q=0;q<4;q++)for(let p=0;p<4;p++){const k=(Math.min(h-1,Math.round(P.t+(.15+(j+(q+.5)/4)/12*1.85)*P.h))*w+Math.max(0,Math.round(P.R+(-6.5+(i+(p+.5)/4)/10*1.5)*P.h)))*4;c[0]+=d[k];c[1]+=d[k+1];c[2]+=d[k+2]}o.push(c[0]/16,c[1]/16,c[2]/16)}return o}
 const faceGap=(a,b)=>a.reduce((t,x,i)=>t+Math.abs(x-b[i]),0)/a.length;
@@ -118,7 +118,16 @@ function band(src,W,H){if(W/H>1.7)return null;const w=1240,h=150,X0=.15,Y0=.734,
   const cut=(x0,x1)=>{const J=new Float32Array(w*hh);for(let j=0;j<hh;j++)for(let i=x0;i<x1;i++)J[j*w+i]=I[j*w+i];return norm(J,w,hh)};
   if(n>1&&ex[1]-ex[0]<AD*.5){bang=true;s=cut(0,L[n-2][1])}const gp=L.findIndex((q,i)=>i&&q[0]-L[i-1][1]>AD*.75),pre=gp>0?(L[gp-1][1]-L[0][0])/AD:0;const sg=[];if(gp>0){let p=0;const Q=bang?L.slice(0,-1):L;for(let i=1;i<=Q.length;i++)if(i===Q.length||Q[i][0]-Q[i-1][1]>AD*.75){sg.push(cut(Q[p][0],Q[i-1][1]));p=i}}out.push({sg,tail:gp>0?cut(L[gp][0],ex[1]):null,pre,tn:gp>0?(ex[1]-L[gp][0])/AD:0,all:cut(0,ex[1]),s,bang,x0:L[0][0],x1:bang?L[n-2][1]:ex[1],n:((bang?L[n-2][1]:ex[1])-L[0][0])/AD,L})}
  return out}
-// 相手の札の左上に重なる丸い印。どくの紫だけ見本があるので、それだけを読む
-function psn({d,w,h},P){let n=0,c=0,e=0;for(let y=-.62;y<=.62;y+=.07)for(let x=-.62;x<=.62;x+=.07){if(x*x+y*y>.38)continue;const X=Math.round(P.R+(PX+x)*P.h),Y=Math.round(P.t+(PY+y)*P.h);if(X<0||Y<0||X>=w||Y>=h)return 0;const k=(Y*w+X)*4,r=d[k],g=d[k+1],b=d[k+2];c++;if(r>95&&b>150&&g<110&&b>r)n++;else if(b>70&&r<75&&g<60)e++}return n/c>.1&&e/c>.2?n/c:0}
-const PX=-5.42,PY=-.07;
-return{scan,match,like,word,norm,face,faceGap,team,gone,maxhp,hpnum,balls,pickOf,moves,pickMove,band,psn,_:{FC,grab,blob,plate,RED,PUR}}})();
+// 札の左上に重なる丸い印。見本があるのは、どく（紫）とまひ（黄）だけなので、それだけを読む
+function psn({d,w,h},P,own){const PX=own?-5.19:-5.42,PY=own?-.33:-.07;let n=0,c=0,e=0,q=0;for(let y=-.62;y<=.62;y+=.07)for(let x=-.62;x<=.62;x+=.07){if(x*x+y*y>.38)continue;const X=Math.round(P.R+(PX+x)*P.h),Y=Math.round(P.t+(PY+y)*P.h);if(X<0||Y<0||X>=w||Y>=h)return'';const k=(Y*w+X)*4,r=d[k],g=d[k+1],b=d[k+2];c++;if(r>95&&b>150&&g<110&&b>r)n++;else if(r>190&&g>140&&b<110)q++;else if(b>45&&r<75&&g<60)e++}Reader._.psn=[n/c,q/c,e/c];return e/c<.2?'':n/c>.1?'psn':q/c>.055?'par':''}
+// 「様子を見る」の画面の、能力の倍率7行。{s:どちら側, v:[攻撃,防御,特攻,特防,素早さ]の段階。読めない行はnull}
+const MUL=[['1.0',0],['1.5',1],['2.0',2],['2.5',3],['3.0',4],['3.5',5],['4.0',6],['0.7',-1],['0.6',-1],['0.5',-2],['0.4',-3],['0.3',null],['0.2',null]];
+function stages(src,W,H){if(W/H>1.7)return null;const S=2200/W,x0=.34*W,y0=.515*H,w=320,h=Math.round(.29*H*S);bc.width=w;bc.height=h;bx.drawImage(src,x0,y0,w/S,h/S,0,0,w,h);const d=bx.getImageData(0,0,w,h).data,at=(x,y)=>{const k=(Math.round(y)*w+Math.round(x))*4;return[d[k],d[k+1],d[k+2]]};const out=[];let own=0,op=0;
+ for(const r of[0,1,2,3,4]){const cy=(.5388+.0378*r)*H*S-y0*S,hh=40,Y=Math.round(cy-20),L=[];const I=new Float32Array(w*hh),col=new Float32Array(w);for(const x of[20,40]){const p=at(x,cy+12);if(p[2]>p[0]*1.3&&p[2]>150)own++;else if(p[0]>p[2]*1.25&&p[0]>p[1]*2)op++}
+  const M=[],mn=(j,i)=>{const k=((Y+j)*w+i)*4;return Math.min(d[k],d[k+1],d[k+2])};for(let j=4;j<hh-4;j+=2)for(let i=60;i<170;i+=3)M.push(mn(j,i));M.sort((a,b)=>a-b);const bg=M[M.length>>1],tp=Math.max(bg+60,M[Math.floor(M.length*.985)]);for(let j=0;j<hh;j++)for(let i=60;i<170;i++){const v=Math.max(0,Math.min(1,(mn(j,i)-bg-(tp-bg)*.3)/((tp-bg)*.45)));I[j*w+i]=v;col[i]+=v}
+  let a=-1;for(let i=60;i<=170;i++){const on=i<170&&col[i]>.8;if(on&&a<0)a=i;else if(!on&&a>=0){L.push([a,i]);a=-1}}
+  Reader._.dbg=[own,op,L.map(x=>x.join('-')).join()];if(L.length<3||L[0][1]-L[0][0]>32){out.push(undefined);continue}// 数字は1字ずつ比べる。「.」は小さいので飛ばす
+  const one=([a,b],C)=>{const J=new Float32Array(w*hh);for(let j=0;j<hh;j++)for(let i=a;i<b;i++)J[j*w+i]=I[j*w+i];const g=norm(J,w,hh);if(!g)return null;if(g.ar<.5)return C.includes('1')?'1':null;const Q=C.map(c=>[c,like(g,word(c))]).sort((p,q)=>q[1]-p[1]);Reader._.st=(Reader._.st||[]).slice(-9).concat(Q[0][0]+Q[0][1].toFixed(2)+'/'+Q[1][0]+Q[1][1].toFixed(2));return Q[0][1]>.5&&Q[0][1]-Q[1][1]>.04?Q[0][0]:null};
+  const tall=([a,b])=>{let t=hh,u=0;for(let j=0;j<hh;j++)for(let i=a;i<b;i++)if(I[j*w+i]>.5){t=Math.min(t,j);u=Math.max(u,j)}return u-t>12},D=L.slice(1).filter(tall);const m=D.length===2?MUL.find(x=>x[0]===one(D[0],['0','1','2','3','4'])+'.'+one(D[1],['0','5','7','6','4','3','2'])):null;out.push(m?m[1]:null)}
+ const s=own>=8?'m':op>=8?'o':'';return s&&out.filter(x=>x!==undefined).length===5?{s,v:out}:null}
+return{scan,match,like,word,norm,face,faceGap,team,gone,maxhp,hpnum,balls,pickOf,moves,pickMove,band,psn,stages,_:{FC,grab,blob,plate,RED,PUR}}})();
