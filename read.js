@@ -108,4 +108,17 @@ function balls(r){const{d,w,h}=r.G,f=(P,x0,y0)=>{let n=0;for(let i=0;i<3;i++){le
 // 札の左の絵。メガシンカすると絵が変わるので、前の絵と比べる
 function face({d,w,h},P){const o=[];for(let j=0;j<12;j++)for(let i=0;i<10;i++){const c=[0,0,0];for(let q=0;q<4;q++)for(let p=0;p<4;p++){const k=(Math.min(h-1,Math.round(P.t+(.15+(j+(q+.5)/4)/12*1.85)*P.h))*w+Math.max(0,Math.round(P.R+(-6.5+(i+(p+.5)/4)/10*1.5)*P.h)))*4;c[0]+=d[k];c[1]+=d[k+1];c[2]+=d[k+2]}o.push(c[0]/16,c[1]/16,c[2]/16)}return o}
 const faceGap=(a,b)=>a.reduce((t,x,i)=>t+Math.abs(x-b[i]),0)/a.length;
-return{scan,match,like,word,norm,face,faceGap,team,gone,maxhp,hpnum,balls,pickOf,moves,pickMove,_:{FC,grab,blob,plate,RED,PUR}}})();
+// 技の時に下の帯に出る2行の文字を切り出す。字の送りは画面の幅で決まっているので、字数も分かる。今は iPad の形の画面だけ
+const bc=document.createElement('canvas'),bx=bc.getContext('2d',{willReadFrequently:true});
+function band(src,W,H){if(W/H>1.7)return null;const w=1240,h=150,X0=.15,Y0=.734,S=2200/W;bc.width=w;bc.height=h;bx.drawImage(src,X0*W,Y0*H,w/S,h/S,0,0,w,h);const d=bx.getImageData(0,0,w,h).data,AD=40.6,out=[];
+ const cy=[(.7605-Y0)*H*S,(.8117-Y0)*H*S];for(const c of cy){const y0=Math.round(c-21),hh=43,I=new Float32Array(w*hh),col=new Float32Array(w);for(let j=0;j<hh;j++)for(let i=0;i<w;i++){const k=((y0+j)*w+i)*4,m=Math.min(d[k],d[k+1],d[k+2]),v=Math.max(0,Math.min(1,(m-115)/85));I[j*w+i]=v;col[i]+=v}
+  // 左端は決まった位置から始まる。大きなすき間の先は、背景とみなして捨てる
+  const R=[];let a=-1;for(let i=0;i<=w;i++){const on=i<w&&col[i]>.8;if(on&&a<0)a=i;else if(!on&&a>=0){R.push([a,i]);a=-1}}
+  if(!R.length||R[0][0]<18||R[0][0]>42){out.push(null);continue}let n=1;while(n<R.length&&R[n][0]-R[n-1][1]<AD*1.75)n++;const L=R.slice(0,n),ex=L[n-1];let s=null,bang=false;
+  const cut=(x0,x1)=>{const J=new Float32Array(w*hh);for(let j=0;j<hh;j++)for(let i=x0;i<x1;i++)J[j*w+i]=I[j*w+i];return norm(J,w,hh)};
+  if(n>1&&ex[1]-ex[0]<AD*.5){bang=true;s=cut(0,L[n-2][1])}const gp=L.findIndex((q,i)=>i&&q[0]-L[i-1][1]>AD*.75),pre=gp>0?(L[gp-1][1]-L[0][0])/AD:0;const sg=[];if(gp>0){let p=0;const Q=bang?L.slice(0,-1):L;for(let i=1;i<=Q.length;i++)if(i===Q.length||Q[i][0]-Q[i-1][1]>AD*.75){sg.push(cut(Q[p][0],Q[i-1][1]));p=i}}out.push({sg,tail:gp>0?cut(L[gp][0],ex[1]):null,pre,tn:gp>0?(ex[1]-L[gp][0])/AD:0,all:cut(0,ex[1]),s,bang,x0:L[0][0],x1:bang?L[n-2][1]:ex[1],n:((bang?L[n-2][1]:ex[1])-L[0][0])/AD,L})}
+ return out}
+// 相手の札の左上に重なる丸い印。どくの紫だけ見本があるので、それだけを読む
+function psn({d,w,h},P){let n=0,c=0,e=0;for(let y=-.62;y<=.62;y+=.07)for(let x=-.62;x<=.62;x+=.07){if(x*x+y*y>.38)continue;const X=Math.round(P.R+(PX+x)*P.h),Y=Math.round(P.t+(PY+y)*P.h);if(X<0||Y<0||X>=w||Y>=h)return 0;const k=(Y*w+X)*4,r=d[k],g=d[k+1],b=d[k+2];c++;if(r>95&&b>150&&g<110&&b>r)n++;else if(b>70&&r<75&&g<60)e++}return n/c>.1&&e/c>.2?n/c:0}
+const PX=-5.42,PY=-.07;
+return{scan,match,like,word,norm,face,faceGap,team,gone,maxhp,hpnum,balls,pickOf,moves,pickMove,band,psn,_:{FC,grab,blob,plate,RED,PUR}}})();
